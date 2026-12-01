@@ -564,6 +564,63 @@ class AlternativeLaravelCacheTest extends TestCase
         }
     }
 
+    public function testFilesTouch(): void
+    {
+        /** @var AlternativeFileCacheStore|Repository $fileStore */
+        $fileStore = $this->getCache()->store('file');
+        $fileStore->flush();
+        $key1 = 'key1';
+        $fileStore->put($key1, 'value1', 3600);
+        static::assertEquals('value1', $fileStore->get($key1));
+        $success = $fileStore->touch($key1, 7200);
+        static::assertTrue($success);
+        static::assertEquals('value1', $fileStore->get($key1));
+        $item = $fileStore->getWrappedConnection()->getItem($fileStore->itemKey($key1));
+        static::assertEquals('value1', $item->get());
+        static::assertGreaterThanOrEqual(time() + 7100, $item->getExpirationTimestamp());
+        static::assertLessThanOrEqual(time() + 7300, $item->getExpirationTimestamp());
+    }
+
+    public function testRedisTouch(): void
+    {
+        /** @var AlternativeRedisCacheStore|Repository $redisStore */
+        $redisStore = $this->getCache()->store('redis');
+        $redisStore->flush();
+        $key1 = 'key1';
+        $redisStore->put($key1, 'value1', 3600);
+        static::assertEquals('value1', $redisStore->get($key1));
+        $success = $redisStore->touch($key1, 7200);
+        static::assertTrue($success);
+        static::assertEquals('value1', $redisStore->get($key1));
+        $item = $redisStore->getWrappedConnection()->getItem($redisStore->itemKey($key1));
+        static::assertEquals('value1', $item->get());
+        static::assertGreaterThanOrEqual(time() + 7100, $item->getExpirationTimestamp());
+        static::assertLessThanOrEqual(time() + 7300, $item->getExpirationTimestamp());
+    }
+
+    public function testMemcachedTouch(): void
+    {
+        /** @noinspection ClassConstantCanBeUsedInspection */
+        if (class_exists('\Memcached')) {
+            /** @var AlternativeMemcachedCacheStore|Repository $memcachedStore */
+            $memcachedStore = $this->getCache()->store('memcached');
+            $memcachedStore->flush();
+            $key1 = 'key1';
+            $memcachedStore->put($key1, 'value1', 3600);
+            static::assertEquals('value1', $memcachedStore->get($key1));
+            $success = $memcachedStore->touch($key1, 7200);
+            static::assertTrue($success);
+            static::assertEquals('value1', $memcachedStore->get($key1));
+            $item = $memcachedStore->getWrappedConnection()->getItem($memcachedStore->itemKey($key1));
+            static::assertEquals('value1', $item->get());
+            static::assertGreaterThanOrEqual(time() + 7100, $item->getExpirationTimestamp());
+            static::assertLessThanOrEqual(time() + 7300, $item->getExpirationTimestamp());
+        } else {
+            echo "\n!!! Memcached not installed\n\n";
+            static::assertTrue(true); // So that it will not
+        }
+    }
+
     public function testRedisKeysCreation(): void
     {
         /** @var AlternativeRedisCacheStoreWithLocks|Repository $redisStore */

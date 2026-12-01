@@ -260,6 +260,26 @@ abstract class AlternativeCacheStore extends TaggableStore
     }
 
     /**
+     * Refresh expiration of the cached item.
+     *
+     * @param string|\Stringable $key
+     * @param int $seconds
+     *
+     * @return bool
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
+    public function touch($key, $seconds)
+    {
+        $payload = $this->getWrappedConnection()->get($this->itemKey($key));
+
+        if (is_null($payload)) {
+            return false;
+        }
+
+        return $this->put($key, $payload, $seconds);
+    }
+
+    /**
      * Remove an item from the cache.
      *
      * @param string|\Stringable $key
